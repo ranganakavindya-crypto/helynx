@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helynx: software, websites and automation in Sri Lanka</title>
+<meta name="description" content="Helynx (Pvt) Ltd builds software, websites and automation for businesses in Sri Lanka, and looks after the technology they run on.">
+<meta name="theme-color" content="#eef4f2">
+<meta property="og:title" content="Helynx: software, websites and automation in Sri Lanka">
+<meta property="og:description" content="We replace paperwork and scattered tools with systems your team will enjoy using.">
+<meta property="og:image" content="assets/share.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#contact">Skip to contact</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header class="nav">
+  <a href="#top" class="brand"><img class="d" src="assets/helynx-wordmark-dark.svg" alt="Helynx, back to start" width="150" height="20"><img class="n" src="assets/helynx-wordmark.svg" alt="" width="150" height="20"></a>
+  <nav aria-label="Main"><a href="#work" class="btn plain">Our work</a><a href="#contact" class="btn">Talk to us</a></nav>
+</header>
+
+<main>
+<div id="track"></div>
+<section class="hero" data-id="top">
+  <h1>Software, websites and automation for your business</h1>
+  <p>Helynx is a technology company in Sri Lanka. Scroll to travel through our city and see what we can build for you.</p>
+  <div class="row"><button class="btn big" id="start">Take the tour</button><a class="btn plain big" href="#build">Build your own</a></div>
+</section>
+
+<section class="card" data-id="software"><h2>Software</h2><div>
+  <p class="lead">See your whole business on one screen.</p>
+  <ul><li>Stock, sales and billing</li><li>Customer records</li><li>Staff, attendance and leave</li></ul></div></section>
+<section class="card" data-id="websites"><h2>Websites</h2><div>
+  <p class="lead">Your shop front, open day and night.</p>
+  <ul><li>Company websites</li><li>Online shops</li><li>Booking pages and mobile apps</li></ul></div></section>
+<section class="card" data-id="automation"><h2>Automation</h2><div>
+  <p class="lead">Let repeated work do itself.</p>
+  <ul><li>Automatic invoices and reminders</li><li>Reports that write themselves</li><li>AI that reads and sorts documents</li></ul></div></section>
+<section class="card" data-id="networks"><h2>IT and networks</h2><div>
+  <p class="lead">Keep every desk and branch connected.</p>
+  <ul><li>Office networks and Wi-Fi</li><li>Hosting, email and backup</li><li>Computers, set up and delivered</li></ul></div></section>
+
+<section class="card" data-id="work"><h2>Our work</h2><div aria-live="polite">
+  <p class="lead" id="w-name"></p><p id="w-about"></p>
+  <div class="row"><button class="btn" id="w-open">See this project</button><span id="w-count"></span></div></div></section>
+
+<section class="card wide" data-id="build"><h2>Build your own</h2><div>
+  <p class="lead">Tap what you need and watch it go up.</p>
+  <div class="chips" id="parts" role="group" aria-label="What you need"></div>
+  <label class="size">People who will use it<select id="size"><option value="">Not sure</option><option>1 to 10</option><option>11 to 50</option><option>More than 50</option></select></label>
+  <div class="row"><button class="btn" id="plan">Send this plan</button><span id="p-count" role="status"></span></div></div></section>
+
+<section class="card" data-id="process"><h2>How it works</h2><div>
+  <ol id="steps"><li><b>Talk</b><span>Tell us what is slow or missing. We listen first.</span></li><li><b>Plan</b><span>You get a written plan with the price and the dates.</span></li><li><b>Build</b><span>We build in stages, and you see each one.</span></li><li><b>Support</b><span>We train your team and stay available after launch.</span></li></ol></div></section>
+
+<section class="card" data-id="founders"><h2>Who we are</h2><div>
+  <p class="lead">Four founders, each looking after a part of your project.</p>
+  <ul id="f-list"></ul></div></section>
+
+<section id="contact">
+  <div class="form">
+    <h2>Tell us what you need</h2>
+    <form id="brief" novalidate>
+      <label>What would you like?<textarea id="b-why" name="why" rows="3" placeholder="A website for my hotel, a stock system for two shops"></textarea></label>
+      <div class="two"><label>Your name<input id="b-name" name="name" autocomplete="name"></label><label>Phone or email<input id="b-reach" name="reach" autocomplete="email"></label></div>
+      <div class="row" id="send"></div><p class="status" role="status"></p>
+    </form>
+    <dl id="details"></dl>
+  </div>
+  <div class="faq">
+    <h2>Before you ask</h2>
+    <details><summary>How much does it cost?</summary><p>It depends on what you need. After a first talk we send a written quote with the work, the price and the payment stages. Then you decide.</p></details>
+    <details><summary>How long does it take?</summary><p>Your quote includes the dates. We work in stages, so you see finished parts along the way and not only at the end.</p></details>
+    <details><summary>Can you work with what we already use?</summary><p>Often, yes. We look at your current tools first and connect to them where it makes sense.</p></details>
+    <details><summary>What happens after launch?</summary><p>We train your team and hand over the guides and logins. Ongoing support is agreed in writing, so you know what is covered.</p></details>
+  </div>
+  <footer><img src="assets/helynx-logo.svg" alt="Helynx Pvt (Ltd). Technology, systems, solutions." width="500" height="356" loading="lazy"><p>© <span id="yr">2026</span> Helynx (Pvt) Ltd, Sri Lanka</p></footer>
+</section>
+</main>
+
+<div class="dock" role="group" aria-label="City tour">
+  <button id="prev" aria-label="Previous stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <nav id="route" aria-label="Stops"></nav><span id="here" aria-hidden="true"></span>
+  <button id="next" aria-label="Next stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+  <button id="tour" aria-pressed="false" aria-label="Play the tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M7 4l13 8-13 8z"/><path class="pa" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <button id="light" aria-label="Switch day and night"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="mo" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path class="so" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4 5.4L5.4 4l2.1 2.1-1.4 1.4zM16.5 17.9l1.4-1.4L20 18.6 18.6 20zM4 18.6l2.1-2.1 1.4 1.4L5.4 20zM16.5 6.1L18.6 4 20 5.4l-2.1 2.1z"/></svg></button>
+</div>
+<dialog id="case" aria-labelledby="case-t"><button class="close" aria-label="Close project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="shots"></div><div class="info"><h3 id="case-t"></h3><p></p><div class="row"></div></div></dialog>
+<script src="content.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

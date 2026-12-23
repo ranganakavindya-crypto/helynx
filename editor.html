@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Helynx site editor</title><link rel="icon" href="assets/favicon.svg">
+<style>
+@font-face{font-family:Saira;src:url(fonts/saira.woff2);font-weight:100 900;font-stretch:50% 125%}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#d9dddf;color:#000;font:17px/1.5 Saira,system-ui,sans-serif;padding-bottom:120px}
+main{max-width:920px;margin:auto;padding:34px 18px}h1,h2{font-family:Saira;line-height:1.05;font-stretch:112%}h1{font-size:clamp(2rem,6vw,3.2rem);margin:0 0 .4em}h2{font-size:1.7rem;margin:56px 0 16px}
+label{display:block;font-weight:600;margin-top:14px}input:not([type=file]):not([type=checkbox]),textarea{display:block;width:100%;font:inherit;font-weight:400;padding:12px;margin-top:5px;border:1px solid #6b7275;background:#fff}
+input:focus,textarea:focus{outline:3px solid #6fae00}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
+.item{background:#eef1f2;padding:20px;margin-bottom:18px}.item.over{outline:4px solid #6fae00}
+button{font:inherit;font-weight:650;padding:.7em 1.2em;min-height:46px;border:0;background:#000;color:#fff;cursor:pointer}button:hover{background:#333}button.lite{background:none;color:#000;text-decoration:underline;padding-inline:8px}button:focus-visible{outline:3px solid #6fae00;outline-offset:2px}
+.pics{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.pics figure{margin:0;width:170px}.pics img{width:100%;height:108px;object-fit:cover;display:block;background:#ccc}
+.drop{display:grid;place-items:center;text-align:center;min-height:108px;border:2px dashed #6b7275;margin-top:14px;padding:14px;cursor:pointer;font-weight:600}.drop:hover{border-color:#000;background:#fff}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid #6fae00}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.save{position:fixed;inset:auto 0 0;background:#000;color:#fff;padding:14px 18px}.save div{max-width:884px;margin:auto;display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap}.save button{background:#9be800;color:#000}.save p{margin:0;flex:1 1 260px}
+</style></head><body><main>
+<h1>Site editor</h1>
+<p>Add your projects, photos and contact details here. When you finish, press <b>Download content.js</b> and upload that one file to your GitHub repository, replacing the old one. Your site updates a minute later.</p>
+<h2>Our work</h2><div id="work"></div><button id="add">Add a project</button>
+<h2>Contact details</h2><div class="two" id="contact"></div>
+<h2>Founders</h2><div id="founders"></div>
+</main><div class="save"><div><p id="msg" role="status">Nothing changed yet.</p><button id="save">Download content.js</button></div></div>
+<script src="content.js"></script>
+<script>
+const C = window.HELYNX || {}; C.work = C.work || []; C.founders = C.founders || []; C.social = C.social || [];
+const $ = s => document.querySelector(s), el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e; };
+let dirty = false; const touch = () => { dirty = true; $('#msg').textContent = 'You have changes. Download the file to keep them.'; };
+const field = (o, k, label, area, hint) => { const l = el('label', label), i = el(area ? 'textarea' : 'input'); i.value = o[k] || ''; if (area) i.rows = 2; if (hint) i.placeholder = hint; i.oninput = () => { o[k] = i.value.trim(); touch(); }; l.append(i); return l; };
+const btn = (t, f, c) => { const b = el('button', t); b.type = 'button'; if (c) b.className = c; b.onclick = f; return b; };
+// Shrinks a photo so the site stays fast
+const shrink = async (file, max) => {
+  const u = URL.createObjectURL(file);
+  try { const i = new Image(); i.src = u; await i.decode(); const k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82); }
+  finally { URL.revokeObjectURL(u); }
+};
+const take = async (files, max, put) => { let bad = 0; for (const f of files) { try { put(await shrink(f, max)); } catch { bad++; } } touch(); if (bad) $('#msg').textContent = `${bad} file could not be read. Use a JPG or PNG picture.`; };
+const picker = (text, many, max, put, done) => { const l = el('label', text), i = el('input'); l.className = 'drop'; i.type = 'file'; i.accept = 'image/*'; i.multiple = many; i.onchange = async () => { await take(i.files, max, put); done(); }; l.append(i); return l; };
+function works() {
+  $('#work').replaceChildren(...C.work.map((w, n) => {
+    w.images = w.images || []; const d = el('div'); d.className = 'item'; const two = el('div'); two.className = 'two';
+    two.append(field(w, 'name', 'Project name'), field(w, 'type', 'Type', 0, 'Website, Software, Automation'));
+    d.append(two, field(w, 'about', 'What it does, in one or two sentences', 1), field(w, 'url', 'Link (optional)', 0, 'https://'));
+    const p = el('div'); p.className = 'pics'; w.images.forEach((s, i) => { const f = el('figure'), m = el('img'); m.src = s; m.alt = 'Picture ' + (i + 1); f.append(m); if (i) f.append(btn('Make first', () => { w.images.unshift(w.images.splice(i, 1)[0]); touch(); works(); }, 'lite')); f.append(btn('Remove', () => { w.images.splice(i, 1); touch(); works(); }, 'lite')); p.append(f); });
+    const put = s => { w.images.push(s); };
+    d.append(p, picker('Drop pictures here, or tap to choose', true, 1500, put, works));
+    d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = async e => { e.preventDefault(); d.classList.remove('over'); await take(e.dataTransfer.files, 1500, put); works(); };
+    const s = el('label', ' Show the “Sample design” label'), c = el('input'); c.type = 'checkbox'; c.checked = !!w.sample; c.onchange = () => { if (c.checked) w.sample = true; else delete w.sample; touch(); }; s.prepend(c); d.append(s);
+    const t = el('div'); t.className = 'tools'; if (n) t.append(btn('Move up', () => { C.work.splice(n - 1, 0, C.work.splice(n, 1)[0]); touch(); works(); })); t.append(btn('Delete project', () => { if (confirm(`Delete “${w.name || 'this project'}”?`)) { C.work.splice(n, 1); touch(); works(); } }, 'lite')); d.append(t); return d;
+  }));
+}
+$('#add').onclick = () => { C.work.push({ name: '', type: '', about: '', url: '', images: [] }); touch(); works(); $('#work').lastChild.querySelector('input').focus(); };
+$('#contact').append(field(C, 'email', 'Email'), field(C, 'phone', 'Phone', 0, '+94 77 123 4567'), field(C, 'whatsapp', 'WhatsApp number with country code', 0, '94771234567'), field(C, 'address', 'Address'));
+{ const l = el('label', 'Social links, one per line: name, then link'), t = el('textarea'); t.rows = 3; t.placeholder = 'Facebook https://facebook.com/...'; t.value = C.social.map(s => s.label + ' ' + s.url).join('\n'); t.oninput = () => { C.social = t.value.split('\n').map(x => x.trim().match(/^(.+?)\s+(https?:\/\/\S+)$/)).filter(Boolean).map(m => ({ label: m[1], url: m[2] })); touch(); }; l.append(t); $('#contact').append(l); }
+function people() {
+  $('#founders').replaceChildren(...C.founders.map(f => { const d = el('div'); d.className = 'item'; const two = el('div'); two.className = 'two'; two.append(field(f, 'name', 'Name'), field(f, 'role', 'Role')); d.append(two, field(f, 'about', 'One line about them', 1));
+    if (f.photo) { const p = el('div'); p.className = 'pics'; const g = el('figure'), m = el('img'); m.src = f.photo; m.alt = 'Photo'; g.append(m, btn('Remove', () => { f.photo = ''; touch(); people(); }, 'lite')); p.append(g); d.append(p); }
+    else d.append(picker('Add a photo (optional)', false, 320, s => { f.photo = s; }, people)); return d; }));
+}
+$('#save').onclick = () => {
+  const out = { ...C, work: C.work.filter(w => w.name || w.images.length) };
+  const text = '// Made with editor.html. Open that page to change this file.\nwindow.HELYNX = ' + JSON.stringify(out, null, 2) + ';\n';
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); a.download = 'content.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  dirty = false; $('#msg').textContent = `content.js downloaded (${(text.length / 1048576).toFixed(1)} MB). Upload it to GitHub in place of the old one.`;
+};
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+works(); people();
+</script></body></html>
