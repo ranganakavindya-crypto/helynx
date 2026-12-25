@@ -1,5 +1,7 @@
 // The places of Helynx City. Each returns { g: group, tick(t, dt, near) }, near = 0 far away, 1 arrived.
-import { Mesh, Group, Shape, Vector2, Vector3, ExtrudeGeometry, CylinderGeometry, TorusGeometry, TubeGeometry, QuadraticBezierCurve3, SphereGeometry, ShaderMaterial, AdditiveBlending, MeshStandardMaterial, MeshBasicMaterial, EdgesGeometry, BoxGeometry, LineSegments, LineBasicMaterial, DoubleSide } from 'three';
+import { PlaneGeometry, Mesh, Group, Shape, Vector2, Vector3, ExtrudeGeometry, CylinderGeometry, TorusGeometry, TubeGeometry, QuadraticBezierCurve3, SphereGeometry, ShaderMaterial, AdditiveBlending, MeshStandardMaterial, MeshBasicMaterial, EdgesGeometry, BoxGeometry, LineSegments, LineBasicMaterial, DoubleSide, InstancedMesh, Matrix4, Color, IcosahedronGeometry, OctahedronGeometry, LineCurve3, Texture, SRGBColorSpace, RingGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import arcadeURL from './arcade.jpg';
 import shapes from './shapes.json';
 import { M, box, add, group, std, canvasTex, panel, sign, font, clamp, lerp, smooth, spring, LIME } from './kit.js';
 
@@ -118,11 +120,76 @@ export function network() {
   const g = group(), rings = [], ps = [];
   add(g, box(10, 0.5, 8, M.white, 0, 0.25, 0), cyl(0.5, 1.5, 12, M.white, 0, 6.4, 0, 8), cyl(0.12, 0.3, 3.6, M.silver, 0, 14, 0, 8), new Mesh(new SphereGeometry(0.32, 16, 12), M.glow)); g.children[3].position.y = 15.8;
   for (let i = 0; i < 3; i++) { const r = new Mesh(new TorusGeometry(2.7 - i * 0.55, 0.13, 8, 48), i === 1 ? M.glow : M.silver); r.rotation.x = Math.PI / 2; const h = group(0, 5.4 + i * 2.5, 0); h.add(r); for (let k = 0; k < 3; k++) { const a = k * 2.094; h.add(box(0.7, 0.55, 0.7, M.dark, Math.cos(a) * (2.7 - i * 0.55), 0, Math.sin(a) * (2.7 - i * 0.55))); } g.add(h); rings.push(h); }
-  const led = [], on = new MeshBasicMaterial({ color: LIME, toneMapped: false }), off = std(0x39433f, 0.6);
-  for (let i = 0; i < 5; i++) { const r = group(-4 + i * 2, 0.5, 2.6); r.add(box(1.5, 3, 1.3, M.dark, 0, 1.5, 0)); for (let k = 0; k < 6; k++) { r.add(box(1.2, 0.05, 0.02, M.silver, 0, 0.45 + k * 0.45, 0.66)); for (let q = 0; q < 4; q++) { const l = box(0.11, 0.1, 0.03, off, -0.45 + q * 0.2, 0.62 + k * 0.4, 0.66); r.add(l); led.push(l); } } g.add(r); }
+  const on = new Color(LIME), off = new Color(0x2b3330), mx = new Matrix4(), led = new InstancedMesh(new BoxGeometry(0.11, 0.1, 0.03), new MeshBasicMaterial({ toneMapped: false }), 120); let ln = 0;
+  for (let i = 0; i < 5; i++) { const r = group(-4 + i * 2, 0.5, 2.6); r.add(box(1.5, 3, 1.3, M.dark, 0, 1.5, 0)); for (let k = 0; k < 6; k++) { r.add(box(1.2, 0.05, 0.02, M.silver, 0, 0.45 + k * 0.45, 0.66)); for (let q = 0; q < 4; q++) { led.setMatrixAt(ln, mx.makeTranslation(-4 + i * 2 - 0.45 + q * 0.2, 1.12 + k * 0.4, 3.27)); led.setColorAt(ln++, off); } } g.add(r); }
   for (let i = 0; i < 11; i++) { const a = i * 0.571 + 0.2, d = 15 + (i % 4) * 6, m = pulse(); g.add(new Mesh(new TubeGeometry(new QuadraticBezierCurve3(new Vector3(0, 15.8, 0), new Vector3(Math.cos(a) * d * 0.5, 21 + (i % 3) * 3, Math.sin(a) * d * 0.5), new Vector3(Math.cos(a) * d, 2 + (i % 5) * 1.6, Math.sin(a) * d)), 40, 0.045, 5), m)); ps.push(m); }
+  led.frustumCulled = false; g.add(led);
   let last = 0;
-  return { g, tick(t, dt, near, past) { rings.forEach((r, i) => { r.rotation.y = t * (i % 2 ? -0.7 : 0.5); }); ps.forEach(m => { m.uniforms.t.value = t; m.uniforms.a.value = (0.35 + near * 0.65) * (1 - smooth(0.35, 0.8, past)); }); if (t - last > 0.14) { last = t; led.forEach(l => { if (Math.random() < 0.25) l.material = Math.random() < 0.6 ? on : off; }); } } };
+  return { g, tick(t, dt, near, past) { rings.forEach((r, i) => { r.rotation.y = t * (i % 2 ? -0.7 : 0.5); }); ps.forEach(m => { m.uniforms.t.value = t; m.uniforms.a.value = (0.35 + near * 0.65) * (1 - smooth(0.35, 0.8, past)); }); if (t - last > 0.14) { last = t; for (let i = 0; i < 120; i++) if (Math.random() < 0.25) led.setColorAt(i, Math.random() < 0.6 ? on : off); led.instanceColor.needsUpdate = true; } } };
+}
+
+/* ---------- cloud and AI: a living core that everything connects to ---------- */
+const CODE = [["const core = new Engine({", "  mode: 'realtime',", "  nodes: 12", "})", "", "core.link(systems)", "core.on('data', d => {", "  render(d.stream)", "})", "await core.start()"], ["export function build(app) {", "  const plan = design(app)", "  const code = write(plan)", "", "  test(code)", "  if (code.ok) {", "    ship(code)", "  }", "  return monitor(app)", "}"]];
+export function core() {
+  const g = group(), mid = group(0, 6.1, 0), net = group(), glass = std(0xdfeee6, 0.08, 0.2, { transparent: true, opacity: 0.36, emissive: LIME, emissiveIntensity: 0.12 });
+  add(g, box(10.6, 0.5, 8, M.white, 0, 0.25, 0), cyl(3.3, 3.7, 0.7, M.dark, 0, 0.85, 0, 40), cyl(3.36, 3.36, 0.06, M.glow, 0, 1.2, 0, 40), cyl(3.14, 3.14, 0.1, M.dark, 0, 1.22, 0, 40), cyl(0.5, 1.7, 1.3, M.silver, 0, 1.85, 0, 6), mid);
+  const cube = new Mesh(new BoxGeometry(2, 2, 2), glass), heart = new Mesh(new OctahedronGeometry(0.62), M.glow), wire = new LineSegments(new EdgesGeometry(new BoxGeometry(2.02, 2.02, 2.02)), new LineBasicMaterial({ color: 0xeaffd0 })); cube.add(wire); add(mid, net, cube, heart);
+  const R = 3.55, ico = new IcosahedronGeometry(R, 0).getAttribute('position'), N = []; for (let i = 0; i < ico.count; i++) { const v = new Vector3().fromBufferAttribute(ico, i); if (!N.some(n => n.distanceTo(v) < 0.1)) N.push(v); }
+  const ball = std(0xc9d2d3, 0.16, 0.9); N.forEach(v => { const b = new Mesh(new SphereGeometry(0.34, 20, 14), ball); b.position.copy(v); b.castShadow = true; net.add(b); });
+  const tubes = [], link = (a, b, r) => { const q = new TubeGeometry(new LineCurve3(a, b), 1, r, 5), uv = q.getAttribute('uv'), k = Math.random(); for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + k); tubes.push(q); };
+  N.forEach((a, i) => { link(new Vector3(), a, 0.028); N.forEach((b, k) => { if (k > i && a.distanceTo(b) < R * 1.1) link(a, b, 0.045); }); });
+  const flow = pulse(); net.add(new Mesh(mergeGeometries(tubes), flow));
+  // the cloud above, sending data down into the core
+  const cloud = group(0, 12.1, 0), puff = std(0xffffff, 0.75, 0, { emissive: 0xbfe0ff, emissiveIntensity: 0.12 }); [[0, 0.35, 0, 1.55], [-1.65, -0.1, 0.1, 1.1], [1.6, -0.05, 0, 1.2], [-2.8, -0.45, 0, 0.75], [2.85, -0.4, 0, 0.8], [0.5, -0.2, 0.9, 1.1], [-0.8, -0.3, -0.8, 1.05]].forEach(([x, y, z, r]) => { const b = new Mesh(new SphereGeometry(r, 22, 16), puff); b.position.set(x, y, z); b.scale.y = 0.82; b.castShadow = true; cloud.add(b); }); g.add(cloud);
+  const DN = 42, drops = new InstancedMesh(new BoxGeometry(0.07, 0.36, 0.07), M.glow, DN), mx = new Matrix4(); drops.frustumCulled = false; g.add(drops);
+  // two code windows that type themselves
+  const wins = CODE.map((ls, i) => { const t = canvasTex(620, 440, (x, W, H, now) => {
+    x.fillStyle = '#0a1412'; x.fillRect(0, 0, W, H); x.fillStyle = '#24312f'; x.fillRect(0, 0, W, 46); ['#9be800', '#e8eeee', '#6f7d7c'].forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.arc(28 + k * 28, 23, 8, 0, 7); x.fill(); });
+    x.font = '500 27px ui-monospace, Menlo, Consolas, monospace'; x.textAlign = 'left'; const all = ls.join('\n'); let n = Math.floor((now * 16 + i * 60) % (all.length + 70)); n = Math.min(n, all.length); all.slice(0, n).split('\n').forEach((l, k, a) => { x.fillStyle = /^(const|export|await|  const|  if|  return)/.test(l) ? '#c9ff7a' : '#b8d6c4'; x.fillText(l + (k === a.length - 1 && now % 1 < 0.6 ? '▌' : ''), 28, 88 + k * 34); });
+  }); const p = group(); add(p, box(4.55, 3.27, 0.12, M.black), panel(4.4, 3.12, t, 0, 0, 0.07)); g.add(p); return { t, p }; });
+  // stacked plates and chevrons
+  const stack = group(5.1, 9, -0.6); for (let i = 0; i < 4; i++) { const q = box(2.1, 2.1, 0.14, i === 2 ? M.lime : M.silver); q.userData.i = i; stack.add(q); } g.add(stack);
+  const chev = (x, y, z, s) => { const c = group(x, y, z), V = (m, d) => { const h = new Shape([[-1, 0.62], [0, -0.1], [1, 0.62], [1, 0.08], [0, -0.66], [-1, 0.08]].map(q => new Vector2(...q))), e = new Mesh(new ExtrudeGeometry(h, { depth: 0.5, bevelEnabled: false }), m); e.position.set(0, d, -0.25); e.castShadow = true; return e; }; add(c, V(M.silver, 0.32), V(M.lime, -0.32)); c.scale.setScalar(s); g.add(c); return c; };
+  const ch = [chev(4.9, 2.6, 2.7, 0.95), chev(-4.7, 1.9, 3.1, 0.7)]; let last = -1;
+  return { g, tick(t, dt, near) {
+    net.rotation.set(Math.sin(t * 0.21) * 0.16, t * 0.16, 0); cube.rotation.set(t * 0.31, t * 0.43, 0); heart.rotation.y = -t * 1.3; heart.scale.setScalar(0.85 + Math.sin(t * 2.4) * 0.14); const k = 0.55 + 0.45 * smooth(0, 0.8, near); mid.scale.setScalar(k);
+    flow.uniforms.t.value = t; flow.uniforms.a.value = 0.45 + near * 0.55; cloud.position.y = 12.1 + Math.sin(t * 0.7) * 0.18; cloud.rotation.y = Math.sin(t * 0.2) * 0.2;
+    for (let i = 0; i < DN; i++) { const f = (t * 0.42 + i * 0.377) % 1, a = i * 2.4; mx.makeTranslation(Math.cos(a) * (1.7 - f * 1.2), 11.1 - f * 3.3, Math.sin(a) * (1.1 - f * 0.7)); drops.setMatrixAt(i, mx); } drops.instanceMatrix.needsUpdate = true;
+    wins.forEach(({ p }, i) => { const q = smooth(0.45 + i * 0.12, 0.8 + i * 0.12, near); p.position.set(i ? -4.3 : -4.6, (i ? 4.3 : 8.6) + Math.sin(t + i * 2) * 0.12, 1.6 + q * 1.6 + i * 0.8); p.rotation.y = 0.3; p.scale.setScalar(Math.max(0.001, q)); });
+    stack.children.forEach((q, i) => { q.position.set(i * 0.12, i * 0.1, i * (0.24 + Math.sin(t * 0.9) * 0.07)); }); stack.rotation.set(0.12, -0.42 + Math.sin(t * 0.5) * 0.12, 0.04); stack.position.y = 9 + Math.sin(t * 0.8) * 0.15;
+    ch.forEach((c, i) => { c.rotation.set(0.25, 0.3 + Math.sin(t * 0.6 + i) * 0.35, 0); c.position.y = (i ? 1.9 : 2.6) + Math.sin(t * 1.1 + i * 2) * 0.12; });
+    if (near > 0.35 && t - last > 0.09) { last = t; wins.forEach(w => w.t.redraw(t)); }
+  } };
+}
+
+/* ---------- games: a neon arcade with the artwork on a giant screen ---------- */
+export function arcade(titles) {
+  const g = group(), PINK = 0xff3fd0, CYAN = 0x35e0ff, neon = c => new MeshBasicMaterial({ color: c, toneMapped: false }), pk = neon(PINK), cy = neon(CYAN), body = std(0x0b0e14, 0.3, 0.35), tex = new Texture(); tex.colorSpace = SRGBColorSpace;
+  const im = new Image(); im.onload = () => { tex.image = im; tex.needsUpdate = true; }; im.src = arcadeURL;
+  add(g, box(12.4, 0.5, 8.6, M.dark, 0, 0.25, 0), box(12.55, 0.09, 8.75, pk, 0, 0.42, 0), box(11.4, 9.6, 4.6, body, 0, 5.2, -1.6), box(11.7, 0.14, 4.9, pk, 0, 10.05, -1.6), box(0.16, 9.4, 0.16, cy, -5.72, 5.2, 0.74), box(0.16, 9.4, 0.16, cy, 5.72, 5.2, 0.74), box(11.6, 0.12, 0.16, cy, 0, 3.42, 0.8));
+  const sm = new ShaderMaterial({ uniforms: { map: { value: tex }, t: { value: 0 }, a: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D map; uniform float t,a; varying vec2 u;
+    float h(float n){return fract(sin(n*78.23)*4375.5);} vec3 pic(float i,vec2 p){ p=clamp(p,.004,.996); vec2 c=vec2(mod(i,2.),1.-floor(i/2.)); return texture2D(map,(p+c)*.5).rgb; }
+    void main(){ float s=t/4.2,i=mod(floor(s),4.),f=fract(s); float g=smoothstep(.10,0.,f)+smoothstep(.93,1.,f); float r=floor(u.y*22.); vec2 p=(u-.5)*(1.-.05*f)+.5; p.x+=(h(r+floor(t*24.))-.5)*.22*g*step(.45,h(r*3.+floor(t*18.)));
+      vec3 c=vec3(pic(i,p+vec2(.012*g,0.)).r,pic(i,p).g,pic(i,p-vec2(.012*g,0.)).b); c*=.86+.14*sin(u.y*520.); c+=vec3(.2,.7,0.)*smoothstep(.02,0.,abs(u.y-fract(-t*.16)))*.35; c*=1.12*a; gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }` });
+  const scr = new Mesh(new PlaneGeometry(10.2, 5.74), sm); scr.position.set(0, 6.6, 0.86); add(g, box(10.6, 6.1, 0.3, M.black, 0, 6.6, 0.66), scr);
+  // running lights around the screen
+  const BN = 72, bulbs = new InstancedMesh(new BoxGeometry(0.13, 0.13, 0.08), new MeshBasicMaterial({ toneMapped: false }), BN), mx = new Matrix4(), cA = new Color(LIME), cB = new Color(0x23301a), per = 2 * (10.5 + 6); for (let i = 0; i < BN; i++) { let d = i / BN * per, x, y; if (d < 10.5) { x = d - 5.25; y = 3; } else if ((d -= 10.5) < 6) { x = 5.25; y = 3 - d; } else if ((d -= 6) < 10.5) { x = 5.25 - d; y = -3; } else { x = -5.25; y = d - 10.5 - 3; } bulbs.setMatrixAt(i, mx.makeTranslation(x, 6.6 + y, 0.84)); bulbs.setColorAt(i, cB); } g.add(bulbs);
+  // the sign on the roof
+  const word = canvasTex(1024, 260, (x, W, H) => { x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font(215, 800); x.lineJoin = 'round'; for (const [c, w, b] of [['#9be800', 16, 34], ['#c8ff5a', 9, 12], ['#f6ffe0', 4, 0]]) { x.shadowColor = '#9be800'; x.shadowBlur = b; x.strokeStyle = c; x.lineWidth = w; x.strokeText('GAMES', W / 2, H * 0.54); } });
+  const sign3 = panel(10.4, 2.64, word, 0, 11.75, 0.5); sign3.material.transparent = true; sign3.material.depthWrite = false; add(g, sign3, box(0.14, 1.6, 0.14, M.silver, -3.4, 10.8, 0.2), box(0.14, 1.6, 0.14, M.silver, 3.4, 10.8, 0.2));
+  // four cabinets you could walk up to
+  const cols = ['#9be800', '#ff3fd0', '#35e0ff', '#ff8a3d'], cabs = cols.map((c, i) => { const t = canvasTex(160, 120, (x, W, H, now) => { x.fillStyle = '#05070c'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffffff55'; for (let k = 0; k < 14; k++) x.fillRect(W - ((now * (30 + k * 9) + k * 47) % W), (k * 37) % H, 9, 1.5); const y = H / 2 + Math.sin(now * 1.7 + i) * 34; x.fillStyle = c; x.beginPath(); x.moveTo(16, y - 9); x.lineTo(42, y); x.lineTo(16, y + 9); x.fill(); for (let k = 0; k < 4; k++) x.fillRect(48 + ((now * 90 + k * 30) % 110), y - 1.5, 9, 3); x.fillStyle = '#ff5a8a'; for (let k = 0; k < 3; k++) { const q = W - ((now * 34 + k * 58) % (W + 20)); x.fillRect(q, H / 2 + Math.sin(k * 3 + now) * 38 - 6, 12, 12); } });
+    const b = group(-4.35 + i * 2.9, 0.5, 2.75), m = std(new Color(c).getHex(), 0.4), s = panel(1.22, 0.92, t, 0, 1.86, 0.33); s.rotation.x = -0.24; add(b, box(1.5, 1.35, 1.15, m, 0, 0.68, 0), box(1.5, 1.5, 0.75, body, 0, 2, -0.2), box(1.56, 0.34, 0.95, m, 0, 2.86, -0.1), box(1.3, 0.09, 0.42, body, 0, 1.37, 0.42), box(0.07, 0.2, 0.07, M.silver, -0.35, 1.5, 0.45), box(0.12, 0.05, 0.12, pk, 0.2, 1.44, 0.45), box(0.12, 0.05, 0.12, cy, 0.42, 1.44, 0.45), s); b.rotation.y = (1.5 - i) * -0.06; g.add(b); return t; });
+  // two patrol drones
+  const dr = [0, 1].map(i => { const d = group(), a = new Mesh(new OctahedronGeometry(0.62), M.dark); a.scale.set(1.4, 0.7, 1); const e = new Mesh(new SphereGeometry(0.17, 12, 10), i ? M.glow : pk); e.position.set(0, 0.02, 0.56); add(d, a, e, box(2.3, 0.06, 0.24, M.silver)); g.add(d); return d; }); let last = -1, bt = -1;
+  return { g, tick(t, dt, near) {
+    sm.uniforms.t.value = t; sm.uniforms.a.value = 0.35 + 0.65 * smooth(0.1, 0.7, near); sign3.material.opacity = near < 0.2 ? 0.7 : (Math.sin(t * 37) > 0.96 || (t % 6 < 0.35 && Math.sin(t * 60) > 0)) ? 0.35 : 1;
+    if (t - bt > 0.09) { bt = t; const o = Math.floor(t * 11); for (let i = 0; i < BN; i++) bulbs.setColorAt(i, (i + o) % 6 < 3 ? cA : cB); bulbs.instanceColor.needsUpdate = true; }
+    dr.forEach((d, i) => { const a = t * (0.45 + i * 0.12) + i * 3; d.position.set(Math.cos(a) * 6.4, 8.6 + i * 2.6 + Math.sin(t * 1.4 + i) * 0.4, 3.4 + Math.sin(a) * 1.8); d.rotation.set(0.15, Math.sin(a) * 0.7, -Math.sin(a) * 0.2); });
+    if (near > 0.4 && t - last > 0.07) { last = t; cabs.forEach(c => c.redraw(t)); }
+  } };
 }
 
 /* ---------- a billboard for one project ---------- */

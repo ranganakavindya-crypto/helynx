@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects | Helynx</title>
+<meta name="description" content="Software, web apps, AI tools, cloud systems and games designed by Helynx in Sri Lanka.">
+<meta name="theme-color" content="#05080c">
+<meta property="og:title" content="Projects | Helynx">
+<meta property="og:description" content="Software, web apps, AI tools, cloud systems and games designed by Helynx in Sri Lanka.">
+<meta property="og:image" content="assets/share.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="night page pj">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="sparks" aria-hidden="true"></canvas>
+<header class="nav">
+  <a href="index.html" class="brand"><img class="d" src="assets/helynx-wordmark-dark.svg" alt="Helynx, home" width="150" height="20"><img class="n" src="assets/helynx-wordmark.svg" alt="" width="150" height="20"></a>
+  <nav class="links" aria-label="Main"><a href="index.html">Home</a><a href="projects.html" aria-current="page">Projects</a><a href="games.html">Games</a><a href="about.html">About us</a></nav>
+  <a href="index.html#contact" class="btn talk">Get started</a>
+  <button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m1" d="M3 7h18M3 17h18"/><path class="m2" d="M5 5l14 14M19 5L5 19"/></svg></button>
+</header>
+<main id="main">
+<section class="top"><h1>Our projects</h1><p>Innovative software, systems and solutions.</p>
+<div class="filters" id="filters" role="group" aria-label="Filter projects"></div></section>
+<section class="grid" id="grid" aria-live="polite"></section>
+<section class="end"><h2>Have something to build?</h2><p>Tell us what you need and we will help you plan the first step.</p><a class="btn big" href="index.html#contact">Get started</a></section>
+<footer><img src="assets/helynx-logo.svg" alt="Helynx Pvt (Ltd). Technology, systems, solutions." width="500" height="356" loading="lazy"><nav aria-label="Footer"><a href="index.html">Home</a><a href="projects.html">Projects</a><a href="games.html">Games</a><a href="about.html">About us</a><a href="index.html#contact">Contact</a></nav><p>© <span id="yr">2026</span> Helynx (Pvt) Ltd, Sri Lanka</p></footer>
+</main>
+<dialog id="case" aria-labelledby="case-t"><button class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="shots"></div><div class="info"><h3 id="case-t"></h3><p></p><div class="row"></div></div></dialog>
+<script src="content.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>

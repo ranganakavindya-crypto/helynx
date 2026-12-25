@@ -17,15 +17,17 @@ button{font:inherit;font-weight:650;padding:.7em 1.2em;min-height:46px;border:0;
 <h1>Site editor</h1>
 <p>Add your projects, photos and contact details here. When you finish, press <b>Download content.js</b> and upload that one file to your GitHub repository, replacing the old one. Your site updates a minute later.</p>
 <h2>Our work</h2><div id="work"></div><button id="add">Add a project</button>
+<h2>Games</h2><p>Each game has a playable teaser. Remove every game to hide the Games page and the arcade.</p><div id="games"></div><button id="addg">Add a game</button>
 <h2>Contact details</h2><div class="two" id="contact"></div>
 <h2>Founders</h2><div id="founders"></div>
 </main><div class="save"><div><p id="msg" role="status">Nothing changed yet.</p><button id="save">Download content.js</button></div></div>
 <script src="content.js"></script>
 <script>
-const C = window.HELYNX || {}; C.work = C.work || []; C.founders = C.founders || []; C.social = C.social || [];
+const C = window.HELYNX || {}; C.work = C.work || []; C.founders = C.founders || []; C.social = C.social || []; C.games = C.games || [];
 const $ = s => document.querySelector(s), el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e; };
 let dirty = false; const touch = () => { dirty = true; $('#msg').textContent = 'You have changes. Download the file to keep them.'; };
 const field = (o, k, label, area, hint) => { const l = el('label', label), i = el(area ? 'textarea' : 'input'); i.value = o[k] || ''; if (area) i.rows = 2; if (hint) i.placeholder = hint; i.oninput = () => { o[k] = i.value.trim(); touch(); }; l.append(i); return l; };
+const list = (o, k, label, hint) => { const l = el('label', label), i = el('input'); i.value = (o[k] || []).join(', '); i.placeholder = hint; i.oninput = () => { o[k] = i.value.split(',').map(x => x.trim()).filter(Boolean); touch(); }; l.append(i); return l; };
 const btn = (t, f, c) => { const b = el('button', t); b.type = 'button'; if (c) b.className = c; b.onclick = f; return b; };
 // Shrinks a photo so the site stays fast
 const shrink = async (file, max) => {
@@ -39,16 +41,26 @@ function works() {
   $('#work').replaceChildren(...C.work.map((w, n) => {
     w.images = w.images || []; const d = el('div'); d.className = 'item'; const two = el('div'); two.className = 'two';
     two.append(field(w, 'name', 'Project name'), field(w, 'type', 'Type', 0, 'Website, Software, Automation'));
-    d.append(two, field(w, 'about', 'What it does, in one or two sentences', 1), field(w, 'url', 'Link (optional)', 0, 'https://'));
+    d.append(two, list(w, 'tags', 'Labels, with commas between', 'React, Cloud'), field(w, 'group', 'Filter on the Projects page', 0, 'Web Apps, AI & Data or Cloud Systems'), field(w, 'about', 'What it does, in one sentence', 1), field(w, 'more', 'More detail, shown when the project is opened (optional)', 1), field(w, 'url', 'Link (optional)', 0, 'https://'));
     const p = el('div'); p.className = 'pics'; w.images.forEach((s, i) => { const f = el('figure'), m = el('img'); m.src = s; m.alt = 'Picture ' + (i + 1); f.append(m); if (i) f.append(btn('Make first', () => { w.images.unshift(w.images.splice(i, 1)[0]); touch(); works(); }, 'lite')); f.append(btn('Remove', () => { w.images.splice(i, 1); touch(); works(); }, 'lite')); p.append(f); });
     const put = s => { w.images.push(s); };
     d.append(p, picker('Drop pictures here, or tap to choose', true, 1500, put, works));
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = async e => { e.preventDefault(); d.classList.remove('over'); await take(e.dataTransfer.files, 1500, put); works(); };
     const s = el('label', ' Show the “Sample design” label'), c = el('input'); c.type = 'checkbox'; c.checked = !!w.sample; c.onchange = () => { if (c.checked) w.sample = true; else delete w.sample; touch(); }; s.prepend(c); d.append(s);
+    if (w.art && !w.images.length) d.append(el('p', 'This project uses a drawn picture. Add your own picture above to replace it.'));
+    const v = el('label', ' Show on a billboard in the 3D city'), vc = el('input'); vc.type = 'checkbox'; vc.checked = w.city !== false; vc.onchange = () => { w.city = vc.checked; touch(); }; v.prepend(vc); d.append(v);
     const t = el('div'); t.className = 'tools'; if (n) t.append(btn('Move up', () => { C.work.splice(n - 1, 0, C.work.splice(n, 1)[0]); touch(); works(); })); t.append(btn('Delete project', () => { if (confirm(`Delete “${w.name || 'this project'}”?`)) { C.work.splice(n, 1); touch(); works(); } }, 'lite')); d.append(t); return d;
   }));
 }
 $('#add').onclick = () => { C.work.push({ name: '', type: '', about: '', url: '', images: [] }); touch(); works(); $('#work').lastChild.querySelector('input').focus(); };
+const MODES = { side: 'Fly sideways, shoot the drones', climb: 'Climb upward', forge: 'Collect cores for a stronger shot', hunt: 'Fast, enemies chase you' };
+function games() {
+  $('#games').replaceChildren(...C.games.map((g, n) => { const d = el('div'); d.className = 'item'; const two = el('div'); two.className = 'two'; two.append(field(g, 'name', 'Game name'), list(g, 'tags', 'Labels, with commas between', 'Sci-fi, Action')); d.append(two, field(g, 'about', 'One line about it', 1), field(g, 'more', 'More detail, shown in the game window', 1));
+    const l = el('label', 'How the teaser plays'), s = el('select'); Object.entries(MODES).forEach(([k, t]) => { const o = el('option', t); o.value = k; s.append(o); }); s.value = g.mode || 'side'; s.style.cssText = 'display:block;width:100%;font:inherit;padding:12px;margin-top:5px'; s.onchange = () => { g.mode = s.value; touch(); }; l.append(s); d.append(l);
+    if (g.image) { const p = el('div'); p.className = 'pics'; const f = el('figure'), m = el('img'); m.src = g.image; m.alt = 'Artwork'; f.append(m); p.append(f); d.append(p); } d.append(picker(g.image ? 'Change the artwork' : 'Add the artwork', false, 1300, x => { g.image = x; delete g.wide; }, games));
+    const t = el('div'); t.className = 'tools'; if (n) t.append(btn('Move up', () => { C.games.splice(n - 1, 0, C.games.splice(n, 1)[0]); touch(); games(); })); t.append(btn('Delete game', () => { if (confirm(`Delete “${g.name || 'this game'}”?`)) { C.games.splice(n, 1); touch(); games(); } }, 'lite')); d.append(t); return d; }));
+}
+$('#addg').onclick = () => { C.games.push({ name: '', tags: [], about: '', more: '', image: '', mode: 'side' }); touch(); games(); };
 $('#contact').append(field(C, 'email', 'Email'), field(C, 'phone', 'Phone', 0, '+94 77 123 4567'), field(C, 'whatsapp', 'WhatsApp number with country code', 0, '94771234567'), field(C, 'address', 'Address'));
 { const l = el('label', 'Social links, one per line: name, then link'), t = el('textarea'); t.rows = 3; t.placeholder = 'Facebook https://facebook.com/...'; t.value = C.social.map(s => s.label + ' ' + s.url).join('\n'); t.oninput = () => { C.social = t.value.split('\n').map(x => x.trim().match(/^(.+?)\s+(https?:\/\/\S+)$/)).filter(Boolean).map(m => ({ label: m[1], url: m[2] })); touch(); }; l.append(t); $('#contact').append(l); }
 function people() {
@@ -57,11 +69,11 @@ function people() {
     else d.append(picker('Add a photo (optional)', false, 320, s => { f.photo = s; }, people)); return d; }));
 }
 $('#save').onclick = () => {
-  const out = { ...C, work: C.work.filter(w => w.name || w.images.length) };
+  const out = { ...C, work: C.work.filter(w => w.name || w.images.length), games: C.games.filter(g => g.name) };
   const text = '// Made with editor.html. Open that page to change this file.\nwindow.HELYNX = ' + JSON.stringify(out, null, 2) + ';\n';
   const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); a.download = 'content.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   dirty = false; $('#msg').textContent = `content.js downloaded (${(text.length / 1048576).toFixed(1)} MB). Upload it to GitHub in place of the old one.`;
 };
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
-works(); people();
+works(); people(); games();
 </script></body></html>

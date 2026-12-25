@@ -1,7 +1,7 @@
 // The guide: a robot lynx that gallops down the avenue ahead of the visitor.
 import { Vector3, Mesh, CylinderGeometry, ConeGeometry, Group } from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
-import { M, std, box, lerp, LIME } from './kit.js';
+import { M, std, box, lerp, LIME, bake } from './kit.js';
 
 const skin = std(0xd5dadc, 0.32, 0.75, { flatShading: true }), joint = std(0x1a1f21, 0.4, 0.5, { flatShading: true });
 const hull = (pts, m = skin) => { const v = []; for (const [x, y, z] of pts) { v.push(new Vector3(x, y, z)); if (x) v.push(new Vector3(-x, y, z)); } const g = new Mesh(new ConvexGeometry(v), m); g.castShadow = true; return g; };
@@ -45,5 +45,5 @@ export function makeLynx() {
     tail.rotation.x = lerp(-0.5, -1.7, go) + Math.sin(t * 3) * 0.12;
   };
   root.scale.setScalar(1.7);
-  return { root, tick };
+  bake(root); return { root, tick };
 }

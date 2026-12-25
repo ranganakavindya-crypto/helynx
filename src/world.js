@@ -1,34 +1,40 @@
-import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, Mesh, SphereGeometry, ShaderMaterial, BackSide, DirectionalLight, HemisphereLight, PMREMGenerator, PlaneGeometry, InstancedMesh, BoxGeometry, IcosahedronGeometry, CylinderGeometry, MeshStandardMaterial, Object3D, Vector3, Vector2, CatmullRomCurve3, Raycaster, NeutralToneMapping, PCFShadowMap } from 'three';
-import { M, clamp, lerp, smooth, std, LIME } from './kit.js';
+import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, Mesh, SphereGeometry, ShaderMaterial, BackSide, DirectionalLight, HemisphereLight, PMREMGenerator, PlaneGeometry, InstancedMesh, BoxGeometry, IcosahedronGeometry, CylinderGeometry, MeshStandardMaterial, Object3D, Vector3, Vector2, CatmullRomCurve3, Raycaster, NeutralToneMapping, PCFShadowMap, Box3, MeshLambertMaterial } from 'three';
+import { M, Q, bake, clamp, lerp, smooth, std, LIME } from './kit.js';
 import * as P from './places.js';
 import { makeLynx } from './lynx.js';
 
 const V = (x, y, z) => new Vector3(x, y, z);
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-export function createWorld(canvas, { work, people, reduced, small }) {
-  const R = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  R.toneMapping = NeutralToneMapping; R.shadowMap.enabled = !small; R.shadowMap.type = PCFShadowMap;
-  let dpr = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75);
+const pause = () => new Promise(r => setTimeout(r, 0));
+
+export async function createWorld(canvas, { work, people, games, reduced, small, progress }) {
+  if (Q.tier < 0) throw new Error('no webgl2'); const tier = Q.tier;
+  const R = new WebGLRenderer({ canvas, antialias: tier > 0, powerPreference: 'high-performance', stencil: false });
+  R.toneMapping = NeutralToneMapping; R.shadowMap.enabled = tier > 0; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false;
+  let dpr = Math.min(devicePixelRatio || 1, [1, 1.4, small ? 1.6 : 1.75][tier]), scale = 1, warm = false;
   const scene = new Scene(), cam = new PerspectiveCamera(45, 1, 0.2, 420);
   scene.fog = new Fog(0xffffff, 26, 150);
 
   /* ---------- the route ---------- */
   const stops = [], places = [];
   const put = (id, p, x, z, cp, ty, side, day, reach = 1) => {
-    p.g.position.set(x, 0, z); if (x) p.g.rotation.y = Math.atan2(cp[0] - x, cp[2] - z) * reach; scene.add(p.g); p.g.traverse(o => { o.userData.stop = stops.length; });
+    p.g.position.set(x, 0, z); if (x) p.g.rotation.y = Math.atan2(cp[0] - x, cp[2] - z) * reach; bake(p.g, p.tick.bind(p)); scene.add(p.g);
     places.push({ p, stop: stops.length, x, z }); stops.push({ id, c: V(...cp), t: V(x, ty, z), side, day });
   };
   put('top', P.gate(), 7.4, -2, [-1.4, 3.1, 14.5], 4.0, 1, 0, 0.8);
   put('software', P.software(), 13, -25, [-1.2, 6.2, -10], 5.9, 1, 0.08);
   put('websites', P.website(), -13, -47, [1.2, 4.6, -31.5], 4.7, -1, 0.16);
   put('automation', P.factory(), 13, -69, [-1, 6.4, -55], 3.2, 1, 0.26);
-  put('networks', P.network(), -13.5, -92, [1.6, 6.5, -73.5], 8.2, -1, 0.4);
-  let z = -112; work.forEach((w, i) => { const s = i % 2 ? -1 : 1; put('work', P.billboard(w, i), s * 6.9, z, [-s * 1.2, 4.2, z + 13.5], 4.6, s, 0.52 + 0.1 * (i / Math.max(1, work.length - 1)), 0.75); z -= 17; });
-  z -= 8; const lot = P.lot(); put('build', lot, 13, z, [-1.4, 7.2, z + 16.5], 5.6, 1, 0.72); z -= 22;
-  ['Talk', 'Plan', 'Build', 'Support'].forEach((n, i) => { put('process', P.arch(i + 1, n), 0, z, [0, 3.2, z + 12.5], 4.2, 1, 0.8 + i * 0.03); z -= 13; });
+  put('networks', P.network(), -13.5, -92, [1.6, 6.5, -73.5], 8.2, -1, 0.34); progress(0.25); await pause();
+  put('cloud', P.core(), 13.2, -114, [-1.4, 6.6, -96.5], 7.4, 1, 0.42);
+  let z = -136; work.forEach((w, i) => { const s = i % 2 ? -1 : 1; put('work', P.billboard(w, i), s * 6.9, z, [-s * 1.2, 4.2, z + 13.5], 4.6, s, 0.47 + 0.13 * (i / Math.max(1, work.length - 1)), 0.75); z -= 17; });
+  progress(0.4); await pause();
+  if (games) { z -= 10; put('games', P.arcade(), -13.4, z, [1.5, 5.6, z + 17.5], 6.6, -1, 0.74); z -= 16; }
+  z -= 8; const lot = P.lot(); put('build', lot, 13, z, [-1.4, 7.2, z + 16.5], 5.6, 1, 0.78); z -= 22;
+  ['Talk', 'Plan', 'Build', 'Support'].forEach((n, i) => { put('process', P.arch(i + 1, n), 0, z, [0, 3.2, z + 12.5], 4.2, 1, 0.82 + i * 0.03); z -= 13; });
   z -= 14; const crew = P.founders(people); put('founders', crew, -13.5, z, [2, 5.6, z + 18.5], 6, -1, 0.95); z -= 30;
-  const END = z, moon = P.logo(7.2, true); moon.position.set(10, 17, END - 62); scene.add(moon);
+  const END = z, moon = P.logo(7.2, true); bake(moon); moon.position.set(10, 17, END - 62); scene.add(moon);
   stops.push({ id: 'contact', c: V(0, 6.2, END), t: V(10, 13.5, END - 62), side: 1, day: 1 });
   const n = stops.length, curve = new CatmullRomCurve3(stops.map(s => s.c), false, 'centripetal'), look = new CatmullRomCurve3(stops.map(s => s.t));
 
@@ -46,9 +52,8 @@ export function createWorld(canvas, { work, people, reduced, small }) {
         c+=(h(vec3(gl_FragCoord.xy,1.))-.5)/160.; gl_FragColor=vec4(c,1.); }` });
   const sky = new Mesh(new SphereGeometry(300, 32, 20), skyM); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
   const sun = new DirectionalLight(0xffffff, 3), hemi = new HemisphereLight(0xffffff, 0xb8c0be, 1); scene.add(sun, sun.target, hemi);
-  if (!small) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.far = 130; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; }
-  const pm = new PMREMGenerator(R), envs = new Map(), eScene = new Scene(); { const s = new Mesh(new SphereGeometry(50, 24, 16), skyM); eScene.add(s); }
-  const envAt = d => { const k = Math.round(d * 8); if (!envs.has(k)) envs.set(k, pm.fromScene(eScene, 0.02).texture); return envs.get(k); };
+  if (tier) { sun.castShadow = true; sun.shadow.mapSize.setScalar(tier === 2 ? 2048 : 1024); const c = sun.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.far = 130; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; }
+  const envs = [];
 
   /* ---------- ground, road, sea ---------- */
   const gu = { t: su.t, night: su.night, end: { value: END - 6 }, lx: { value: V(0, 0, 0) } };
@@ -80,13 +85,13 @@ export function createWorld(canvas, { work, people, reduced, small }) {
   for (let gx = -9; gx <= 9; gx++) for (let gz = 40; gz > END + 2; gz -= 5.6) {
     const x = gx * 6.1 + (rnd() - 0.5) * 1.2, zz = gz + (rnd() - 0.5) * 1.2, ax = Math.abs(x), c = Math.abs((((zz + 36) % 22) + 22) % 22 - 11);
     if (ax < 7.2 || c < 4 || rnd() < 0.1) continue;
-    let ok = true; for (const s of stops) { if (s.id === 'contact') { if (Math.abs(zz - END) < 10 && ax < 18) ok = false; continue; } if (segD(x, zz, s.c, s.t) < 6.4 || Math.hypot(x - s.t.x, zz - s.t.z) < 10.2) { ok = false; break; } }
+    let ok = true; for (const s of stops) { if (s.id === 'contact') { if (Math.abs(zz - END) < 10 && ax < 18) ok = false; continue; } if (/cloud|games/.test(s.id) && segD(x, zz, V(s.c.x, 0, s.c.z + 11), s.t) < 6.4) { ok = false; break; } if (segD(x, zz, s.c, s.t) < 6.4 || Math.hypot(x - s.t.x, zz - s.t.z) < 10.2) { ok = false; break; } }
     if (zz > -16 && x < 0 && x > -20 && zz < 20) ok = false; if (!ok) continue;
     const h = (3 + rnd() * 4.5) * (1 + Math.max(0, ax - 13) * 0.085 * (0.5 + rnd())) + (rnd() < 0.09 ? 9 : 0), w = 3.3 + rnd() * 1.3; lots.push([x, zz, w, h, 3.3 + rnd() * 1.3]);
     if (rnd() < 0.55) lots.push([x + (rnd() - 0.5), zz + (rnd() - 0.5), w * 0.6, h + 0.6 + rnd() * h * 0.35, w * 0.6]);
   }
   const bg = new BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
-  const bm = new MeshStandardMaterial({ roughness: 0.62, metalness: 0 }); bm.onBeforeCompile = s => {
+  const bm = std(0xffffff, 0.62); bm.onBeforeCompile = s => {
     s.uniforms.uN = su.night; s.uniforms.uT = su.t;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vN0; varying float vS;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vL=position*sc; vN0=normal; vS=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*4375.5);');
@@ -100,9 +105,11 @@ export function createWorld(canvas, { work, people, reduced, small }) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,gW);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE;');
   };
-  const city = new InstancedMesh(bg, bm, lots.length), o = new Object3D(), col = new Color(), tone = ['#f6f8f7', '#eceff0', '#dfe5e6', '#ffffff', '#cfd7d9', '#3a4347'];
-  lots.forEach(([x, zz, w, h, d], i) => { o.position.set(x, 0, zz); o.rotation.set(0, 0, 0); o.scale.set(w, h, d); o.updateMatrix(); city.setMatrixAt(i, o.matrix); city.setColorAt(i, col.set(tone[Math.floor(rnd() * 5.35)])); });
-  city.castShadow = city.receiveShadow = true; city.frustumCulled = false; scene.add(city);
+  const chunks = [], CH = 34, o = new Object3D(), col = new Color(), tone = ['#f6f8f7', '#eceff0', '#dfe5e6', '#ffffff', '#cfd7d9', '#3a4347'];
+  const bands = new Map(); lots.forEach(l => { const k = Math.floor(l[1] / CH); if (!bands.has(k)) bands.set(k, []); bands.get(k).push(l); });
+  [...bands].sort((a, b) => b[0] - a[0]).forEach(([k, ls]) => { ls.sort((a, b) => b[1] - a[1]); const city = new InstancedMesh(bg, bm, ls.length);
+    ls.forEach(([x, zz, w, h, d], i) => { o.position.set(x, 0, zz); o.rotation.set(0, 0, 0); o.scale.set(w, h, d); o.updateMatrix(); city.setMatrixAt(i, o.matrix); city.setColorAt(i, col.set(tone[Math.floor(rnd() * 5.35)])); });
+    city.castShadow = city.receiveShadow = true; city.frustumCulled = false; scene.add(city); chunks.push({ m: city, a: k * CH, b: k * CH + CH }); });
 
   // trees: the only soft things here
   const TN = small ? 90 : 190, crown = new InstancedMesh(new IcosahedronGeometry(0.85, 1), std(0x5b9a2c, 0.9, 0, { flatShading: true }), TN), trunk = new InstancedMesh(new CylinderGeometry(0.08, 0.12, 1.2, 5), std(0x6b5644, 0.9), TN);
@@ -118,18 +125,17 @@ export function createWorld(canvas, { work, people, reduced, small }) {
 
   /* ---------- frame ---------- */
   const S = { u: 0, mx: 0, my: 0, mode: null, vu: 0 }, cur = { mx: 0, my: 0, u: 0, day: 0, lx: 2.2, lz: 5, face: 0, go: 0 };
-  let W = 1, H = 1, tall = false, last = 0, slow = 0; const cp = V(0, 0, 0), ct = V(0, 0, 0), fwd = V(0, 0, 0), sc = new Color();
-  const resize = () => { W = canvas.clientWidth; H = canvas.clientHeight; R.setPixelRatio(dpr); R.setSize(W, H, false); tall = W / H < 0.95; cam.aspect = W / H; cam.fov = tall ? 58 : W / H < 1.35 ? 52 : 45; };
+  let W = 1, H = 1, tall = false, last = 0, fr = 0; const cp = V(0, 0, 0), ct = V(0, 0, 0), fwd = V(0, 0, 0), sc = new Color();
+  const resize = () => { W = canvas.clientWidth; H = canvas.clientHeight; R.setPixelRatio(dpr * scale); R.setSize(W, H, false); tall = W / H < 0.95; cam.aspect = W / H; cam.fov = tall ? 58 : W / H < 1.35 ? 52 : 45; };
   resize(); S.day = 0;
 
   function frame(now) {
     const t = now / 1000, gap = t - last || 0.016, dt = Math.min(0.05, gap), e = k => 1 - Math.exp(-dt * k); last = t;
-    if (gap > 0.034 && gap < 0.25) { if (++slow > 45 && dpr > 1) { dpr = Math.max(1, dpr * 0.8); slow = 0; resize(); } } else slow = Math.max(0, slow - 0.5);
-    cur.mx += (S.mx - cur.mx) * e(3); cur.my += (S.my - cur.my) * e(3); su.t.value = t % 1000;
+        cur.mx += (S.mx - cur.mx) * e(3); cur.my += (S.my - cur.my) * e(3); su.t.value = t % 1000;
     const u = clamp(S.u, 0, n - 1), i = Math.min(n - 2, Math.floor(u)), f = u - i, a = stops[i], b = stops[i + 1], travel = Math.sin(f * Math.PI);
     curve.getPoint(u / (n - 1), cp); ct.copy(a.t).lerp(b.t, smooth(0.25, 0.85, f)); fwd.set(cp.x * 0.4, cp.y * 0.72, cp.z - 16); ct.lerp(fwd, Math.pow(travel, 0.8) * 0.72);
     const idle = reduced ? 0 : 1; cp.x += cur.mx * 0.9 + Math.sin(t * 0.3) * 0.2 * idle; cp.y += -cur.my * 0.6 + Math.sin(t * 0.43) * 0.1 * idle;
-    if (tall) { const k = 1 - travel * 0.7; const B = s => ({ top: 4.2, work: 4.2, build: 12, contact: 0, process: 5, founders: 10 })[s.id] ?? 7; cp.z += lerp(B(a), B(b), smooth(0.2, 0.8, f)) * k; cp.y += 1.2 * k; }
+    if (tall) { const k = 1 - travel * 0.7; const B = s => ({ top: 4.2, work: 4.2, build: 12, cloud: 9, games: 9, contact: 0, process: 5, founders: 10 })[s.id] ?? 7; cp.z += lerp(B(a), B(b), smooth(0.2, 0.8, f)) * k; cp.y += 1.2 * k; }
     cam.position.copy(cp); cam.lookAt(ct); cam.rotation.z += Math.sin(f * 6.283) * 0.03 * (b.side - a.side) * idle;
     const sh = lerp(a.side, b.side, smooth(0.2, 0.8, f)) * (1 - travel * 0.55), up = 1 - travel * 0.5;
     cam.setViewOffset(W, H, tall ? 0 : -sh * W * (W / H < 1.35 ? 0.2 : 0.19), tall ? H * lerp(a.id === 'build' ? 0.31 : 0.2, b.id === 'build' ? 0.31 : 0.2, smooth(0.2, 0.8, f)) * up : 0, W, H);
@@ -141,12 +147,14 @@ export function createWorld(canvas, { work, people, reduced, small }) {
     scene.fog.color.copy(su.hor.value); scene.fog.near = lerp(30, 22, d); scene.fog.far = lerp(155, 130, d);
     sun.color.copy(su.sun.value); sun.intensity = at('si', d); hemi.intensity = at('hi', d); hemi.color.copy(su.top.value).lerp(su.hor.value, 0.6); hemi.groundColor.copy(su.low.value);
     sun.target.position.set(0, 0, cp.z - 16); sun.position.set(-26, 22 + 28 * (1 - smooth(0, 0.6, d)), cp.z + 16); if (d > 0.6) sun.position.set(20, 40, cp.z + 10);
-    scene.environment = envAt(d); scene.environmentIntensity = at('ei', d); sky.position.copy(cp);
+    if (tier && envs.length) { scene.environment = envs[Math.round(d * 6)]; scene.environmentIntensity = at('ei', d); } else hemi.intensity *= 1.5;
+    for (const c of chunks) c.m.visible = !warm || (c.a - cp.z < 14 && c.b - cp.z > -scene.fog.far); if (tier) R.shadowMap.needsUpdate = !warm || fr++ % (tier === 2 ? 2 : 4) === 0;
+    sky.position.copy(cp);
     M.lime.emissiveIntensity = 0.12 + su.night.value * 0.6; M.glass.emissiveIntensity = su.night.value * 0.55;
 
     // places wake up as you reach them
-    for (const q of places) { const near = clamp(1.05 - Math.abs(u - q.stop) * 1.15 + (u > q.stop ? 0.35 : 0)), dz = q.z - cp.z; q.p.g.visible = dz < 14 && dz > -95; if (q.p.g.visible) q.p.tick(reduced ? 20 : t, dt, near, u - q.stop); }
-    moon.visible = cp.z < END + 90; moon.position.y = 17 + Math.sin(t * 0.5) * 0.25 * idle; moon.rotation.y = -0.1 + cur.mx * 0.12;
+    for (const q of places) { const near = clamp(1.05 - Math.abs(u - q.stop) * 1.15 + (u > q.stop ? 0.35 : 0)), dz = q.z - cp.z; q.p.g.visible = !warm || (dz < 14 && dz > -(tier ? 95 : 72)); if (q.p.g.visible) q.p.tick(reduced ? 20 : t, dt, near, u - q.stop); }
+    moon.visible = sea.visible = !warm || cp.z < END + 120; moon.position.y = 17 + Math.sin(t * 0.5) * 0.25 * idle; moon.rotation.y = -0.1 + cur.mx * 0.12;
     if (tall) { moon.position.x = 0; moon.scale.setScalar(4.9); stops[n - 1].t.x = 0; } else { moon.position.x = 10; moon.scale.setScalar(7.2); stops[n - 1].t.x = 10; }
 
     // the lynx runs ahead, and waits at each place
@@ -159,7 +167,21 @@ export function createWorld(canvas, { work, people, reduced, small }) {
     cars.instanceMatrix.needsUpdate = tails.instanceMatrix.needsUpdate = true;
     R.render(scene, cam);
   }
-  const ray = new Raycaster(), v2 = new Vector2();
-  const pick = (x, y) => { v2.set((x / W) * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(v2, cam); const h = ray.intersectObjects(places.filter(q => q.p.g.visible).map(q => q.p.g), true)[0]; return h ? h.object.userData.stop : -1; };
-  return { S, info: R.info, frame, resize, stops, lot, crew, pick };
+  /* ---------- everything is made ready behind the loading screen, so nothing stalls on the way ---------- */
+  progress(0.55); await pause();
+  if (tier) { const pm = new PMREMGenerator(R), es = new Scene(); es.add(new Mesh(new SphereGeometry(50, 24, 16), skyM)); for (let k = 0; k < 7; k++) { const d = k / 6; for (const c of ['top', 'hor', 'low', 'sun']) at(c, d, su[c].value); su.night.value = smooth(0.45, 0.9, d); su.dir.value.set(-0.55, Math.max(0.04, lerp(0.95, -0.05, smooth(0, 0.62, d))), -0.62).normalize(); envs.push(pm.fromScene(es, 0.02).texture); await pause(); } }
+  frame(performance.now()); progress(0.7); if (R.compileAsync) await R.compileAsync(scene, cam).catch(() => {}); progress(0.82); await pause();
+  const seen = new Set(); scene.traverse(x => { const m = x.material; if (m && m.map && !seen.has(m.map)) { seen.add(m.map); R.initTexture(m.map); } });
+  scene.traverse(x => { if (x.isMesh) { x.userData.fc = x.frustumCulled; x.userData.vi = x.visible; x.frustumCulled = false; } }); frame(performance.now()); scene.traverse(x => { if (x.isMesh) x.frustumCulled = x.userData.fc; }); warm = true; progress(0.9); await pause();
+  const px = new Uint8Array(4), gl = R.getContext(), time = async u => { S.u = u; const a = []; for (let i = 0; i < 6; i++) { const s = performance.now(); frame(s + i); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); a.push(performance.now() - s); if (i % 3 === 2) await pause(); } a.sort((x, y) => x - y); return a[2]; };
+  let ms = await time(0.5); ms = Math.max(ms, await time(Math.min(5, n - 2))); S.u = 0; last = 0; progress(1);
+
+  /* ---------- sharpness follows the real frame rate ---------- */
+  let fast = 0, slow = 0, lastF = 0; const setScale = s => { s = clamp(s, tier ? 0.55 : 0.4, 1); if (/[?&]still/.test(location.search)) return; if (Math.abs(s - scale) > 0.02) { scale = s; resize(); } };
+  if (ms > 15) setScale(Math.sqrt(15 / ms));
+  const govern = now => { const g = now - lastF; lastF = now; if (g > 250) return; if (g > 23) { slow += g > 40 ? 2 : 1; fast = 0; } else { slow = Math.max(0, slow - 0.6); fast++; } if (slow > 14) { slow = 0; setScale(scale * 0.85); } if (fast > 900 && scale < 1 && ms < 15) { fast = 0; setScale(scale * 1.08); } };
+
+  const ray = new Raycaster(), v2 = new Vector2(), hv = V(0, 0, 0), bx = places.map(q => new Box3(V(q.x - 5.4, 0, q.z - 4), V(q.x + 5.4, /software|cloud|games/.test(stops[q.stop].id) ? 12.5 : 8.5, q.z + 4)));
+  const pick = (x, y) => { v2.set((x / W) * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(v2, cam); let best = -1, bd = 1e9; places.forEach((q, i) => { if (q.p.g.visible && ray.ray.intersectBox(bx[i], hv)) { const d = hv.distanceTo(cam.position); if (d < bd) { bd = d; best = q.stop; } } }); return best; };
+  return { S, info: R.info, frame: now => { govern(now); frame(now); }, resize, stops, lot, crew, pick, ms, tier, get scale() { return scale; } };
 }
